@@ -1,0 +1,9 @@
+model,policy,split,threshold,frames,observations,available,offers,false_free,missed,precision_free,recall_free,mae_count,frames_with_error
+mobilenet,default,calibration,0.5,35,1855,852,815,109,146,0.866258,0.828638,3.2286,26
+mobilenet,morning,calibration,0.998,35,1855,852,305,5,552,0.983607,0.352113,15.8,5
+texture,default,calibration,0.5,35,1855,852,536,3,319,0.994403,0.625587,9.1429,3
+texture,morning,calibration,0.296,35,1855,852,612,11,251,0.982026,0.705399,7.2571,8
+mobilenet,default,test,0.5,74,3922,779,1051,454,182,0.56803,0.766367,3.8919,74
+mobilenet,morning,test,0.998,74,3922,779,244,41,576,0.831967,0.260591,7.2568,25
+texture,default,test,0.5,74,3922,779,947,447,279,0.527983,0.641849,3.5135,72
+texture,morning,test,0.296,74,3922,779,1144,552,187,0.517483,0.759949,5.0676,74

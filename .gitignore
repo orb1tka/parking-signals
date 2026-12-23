@@ -1,0 +1,9 @@
+data/
+.venv/
+__pycache__/
+*.pyc
+*.npz
+*.onnx
+*.zip
+*.sqlite
+.DS_Store

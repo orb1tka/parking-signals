@@ -1,0 +1,673 @@
+<!doctype html>
+<html lang="ru">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Parking Signals · Проверка рекомендаций</title>
+    <style>
+      * {
+        box-sizing: border-box;
+      }
+      body {
+        --ink: #112f3a;
+        --blue: #2554dc;
+        --teal: #007b72;
+        --red: #c44329;
+        --muted: #506878;
+        --line: #d5dfe2;
+        margin: 0;
+        background: #f3f6f7;
+        color: var(--ink);
+        font:
+          15px/1.48 "Segoe UI",
+          Arial,
+          sans-serif;
+        font-variant-numeric: tabular-nums;
+      }
+      main {
+        width: min(1120px, 93%);
+        margin: auto;
+      }
+      header,
+      .row,
+      .legend,
+      .actions,
+      .brand,
+      footer {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 12px;
+        flex-wrap: wrap;
+      }
+      header {
+        height: 74px;
+        border-bottom: 1px solid var(--line);
+      }
+      .brand {
+        font-weight: 700;
+        letter-spacing: -0.4px;
+        font-size: 19px;
+      }
+      .logo {
+        background: var(--blue);
+        color: white;
+        border-radius: 8px;
+        display: grid;
+        place-items: center;
+        width: 34px;
+        height: 34px;
+        font-size: 21px;
+      }
+      small,
+      .small,
+      footer {
+        font-size: 13px;
+        color: var(--muted);
+      }
+      h1,
+      h2,
+      p {
+        margin: 0;
+      }
+      h1 {
+        font-size: clamp(28px, 4vw, 47px);
+        letter-spacing: -1.6px;
+        line-height: 1.13;
+        margin: 26px 0 10px;
+      }
+      h2 {
+        font-size: 20px;
+        letter-spacing: -0.45px;
+      }
+      p {
+        color: var(--muted);
+      }
+      .lead {
+        font-size: 16px;
+        max-width: 860px;
+      }
+      section,
+      .summary {
+        margin-top: 17px;
+        border-radius: 16px;
+        border: 1px solid var(--line);
+        background: white;
+        padding: 20px 24px;
+      }
+      .controls {
+        display: grid;
+        grid-template-columns: 1.05fr 1.3fr auto;
+        gap: 26px;
+        align-items: center;
+      }
+      .controls label {
+        font-size: 13px;
+        color: var(--muted);
+        font-weight: 600;
+        display: block;
+        margin-bottom: 6px;
+      }
+      button,
+      select {
+        cursor: pointer;
+        background: white;
+        font: inherit;
+        color: var(--ink);
+        border: 1px solid #bbcbd2;
+        border-radius: 8px;
+        padding: 8px 13px;
+      }
+      select {
+        width: 100%;
+      }
+      button.active {
+        background: var(--blue);
+        color: white;
+        border-color: var(--blue);
+      }
+      button:hover,
+      select:hover {
+        border-color: var(--blue);
+      }
+      input {
+        cursor: pointer;
+        accent-color: var(--blue);
+        width: 100%;
+        margin: 7px 0;
+      }
+      output {
+        color: var(--blue);
+        font-size: 21px;
+        font-weight: 700;
+        line-height: 1;
+      }
+      .actions {
+        gap: 7px;
+        justify-content: flex-start;
+      }
+      .actions button {
+        font-size: 14px;
+      }
+      .summary {
+        display: grid;
+        grid-template-columns: repeat(4, 1fr);
+        padding: 19px 0;
+      }
+      .stat {
+        padding: 0 22px;
+        border-right: 1px solid var(--line);
+      }
+      .stat:last-child {
+        border: 0;
+      }
+      .stat b {
+        display: block;
+        font-size: 36px;
+        font-weight: 650;
+        letter-spacing: -1.4px;
+        line-height: 1.3;
+      }
+      #precision {
+        color: var(--teal);
+      }
+      #fp {
+        color: var(--red);
+      }
+      .explain {
+        margin-top: 14px;
+        padding: 12px 18px;
+        background: #e4ecfc;
+        border-radius: 10px;
+        color: #1b3c83;
+        font-size: 15px;
+      }
+      .legend {
+        justify-content: flex-start;
+        color: var(--muted);
+        font-size: 13px;
+        gap: 15px;
+      }
+      .key:before {
+        content: "";
+        display: inline-block;
+        width: 10px;
+        height: 10px;
+        background: var(--c);
+        border-radius: 2px;
+        margin-right: 5px;
+      }
+      .bars {
+        margin-top: 18px;
+        height: 139px;
+        display: flex;
+        gap: 3px;
+        align-items: flex-end;
+        border-bottom: 1px solid #b1c3ca;
+        background: repeating-linear-gradient(
+          to top,
+          #e8eef0,
+          #e8eef0 1px,
+          transparent 1px,
+          transparent 33.333%
+        );
+      }
+      .bar {
+        flex: 1;
+        padding: 0;
+        min-width: 0;
+        height: 100%;
+        background: transparent;
+        border: 0;
+        border-radius: 2px;
+        display: flex;
+        flex-direction: column;
+        justify-content: flex-end;
+        position: relative;
+      }
+      .bar span {
+        display: block;
+        width: 100%;
+        pointer-events: none;
+      }
+      .bar:hover,
+      .bar[aria-pressed="true"] {
+        background: #dae6ff;
+        outline: 2px solid #94afff;
+      }
+      .times {
+        display: flex;
+        justify-content: space-between;
+        font-size: 12px;
+        color: var(--muted);
+        margin: 7px 0 17px;
+      }
+      #scrub {
+        max-width: 220px;
+      }
+      .inspection {
+        padding: 14px 0 4px;
+        border-top: 1px solid var(--line);
+      }
+      #moment {
+        font-size: 18px;
+        color: var(--blue);
+      }
+      .grid {
+        display: grid;
+        grid-template-columns: repeat(27, 1fr);
+        gap: 4px;
+        margin: 12px 0;
+      }
+      .slot {
+        min-width: 0;
+        font-size: 12px;
+        border-radius: 5px;
+        line-height: 30px;
+        text-align: center;
+        padding: 0;
+        border: 1px solid transparent;
+        cursor: default;
+        font-weight: 600;
+      }
+      .slot:hover,
+      .slot:focus-visible {
+        outline: 2px solid var(--ink);
+      }
+      .good {
+        background: #007b72;
+        color: white;
+      }
+      .bad {
+        background: #c44329;
+        color: white;
+      }
+      .miss {
+        background: #ffdf9a;
+        color: #603900;
+      }
+      .busy {
+        background: #e2e9ec;
+        color: #4f6571;
+      }
+      #spot {
+        min-height: 22px;
+      }
+      .notes {
+        display: grid;
+        grid-template-columns: 1fr 1fr;
+        gap: 32px;
+      }
+      .notes p {
+        margin-top: 7px;
+      }
+      footer {
+        margin: 20px 0 30px;
+      }
+      a {
+        color: var(--blue);
+      }
+      .thin {
+        font-weight: 400;
+      }
+      @media (max-width: 900px) {
+        .controls {
+          grid-template-columns: 1fr 1fr;
+          gap: 14px;
+        }
+        .controls > div:last-child {
+          grid-column: span 2;
+        }
+        .grid {
+          grid-template-columns: repeat(14, 1fr);
+        }
+        .stat {
+          padding: 0 12px;
+        }
+        .stat b {
+          font-size: 29px;
+        }
+      }
+      @media (max-width: 650px) {
+        header {
+          height: auto;
+          padding: 17px 0;
+          gap: 8px;
+        }
+        .controls,
+        .notes {
+          display: block;
+        }
+        .controls > div + div,
+        .notes > div + div {
+          margin-top: 16px;
+        }
+        .summary {
+          grid-template-columns: 1fr 1fr;
+          row-gap: 20px;
+        }
+        .stat:nth-child(2) {
+          border: 0;
+        }
+        .stat {
+          font-size: 13px;
+        }
+        .stat b {
+          font-size: 27px;
+        }
+        .grid {
+          grid-template-columns: repeat(9, 1fr);
+        }
+        .bars {
+          gap: 1px;
+        }
+        .legend {
+          gap: 9px;
+        }
+        .lead {
+          font-size: 14px;
+        }
+        section {
+          padding: 16px;
+        }
+        #scrub {
+          max-width: 100%;
+        }
+        h1 {
+          letter-spacing: -1px;
+        }
+      }
+      .gallery {
+        display: grid;
+        grid-template-columns: repeat(4, 1fr);
+        gap: 10px;
+        margin: 12px 0;
+      }
+      .gallery div {
+        display: grid;
+        gap: 3px;
+        font-size: 14px;
+        justify-items: center;
+      }
+      .gallery img {
+        width: min(150px, 100%);
+        height: auto;
+        border-radius: 8px;
+        margin-bottom: 4px;
+      }
+      .gallery span {
+        text-align: center;
+      }
+      .story p {
+        max-width: 950px;
+        margin-top: 8px;
+      }
+      @media (max-width: 650px) {
+        .gallery {
+          grid-template-columns: 1fr 1fr;
+        }
+        .gallery div {
+          font-size: 12px;
+        }
+      }
+    </style>
+  </head>
+  <body>
+    <main>
+      <header>
+        <div class="brand">
+          <div class="logo">P</div>
+          Parking Signals
+        </div>
+        <small>CNRPark &nbsp; / &nbsp; Камера B &nbsp; / &nbsp; 8 июля 2015</small>
+      </header>
+      <h1>Можно ли доверять подсказке «свободно»?</h1>
+      <p class="lead">
+        Камера снимала 53 места каждые пять минут. Меняйте порог и следите, сколько занятых мест
+        приложение предложит водителю и сколько свободных скроет.
+      </p>
+      <section class="controls">
+        <div>
+          <label for="model">Модель</label
+          ><select id="model">
+            <option value="mobilenet">MobileNetV3 + логрегрессия</option>
+            <option value="texture">Цвет и текстура + логрегрессия</option>
+          </select>
+        </div>
+        <div>
+          <div class="row">
+            <label for="threshold">Порог показа</label><output id="value" for="threshold"></output>
+          </div>
+          <input id="threshold" type="range" min="0" max="1000" step="1" />
+        </div>
+        <div>
+          <label>Сравнить настройки</label>
+          <div class="actions">
+            <button id="standard">Базовый · 0,5</button><button id="calibrated">Утренний</button>
+          </div>
+        </div>
+      </section>
+      <div class="summary" aria-live="polite">
+        <div class="stat">Точность подсказок<b id="precision"></b><small id="pdetail"></small></div>
+        <div class="stat">Нашли свободных<b id="recall"></b><small id="rdetail"></small></div>
+        <div class="stat">Ошибочных показов<b id="fp"></b><small id="fdetail"></small></div>
+        <div class="stat">Скрыли свободных<b id="missed"></b><small>за 74 снимка</small></div>
+      </div>
+      <p class="explain" id="explain"></p>
+      <section>
+        <div class="row">
+          <h2>Подсказки на каждом снимке</h2>
+          <div class="legend">
+            <span class="key" style="--c: var(--teal)">Свободно</span
+            ><span class="key" style="--c: var(--red)">Уже занято</span>
+          </div>
+        </div>
+        <p class="small">
+          Высота столбца — число показанных мест. <span id="peak"></span> Выберите время, чтобы
+          проверить разметку.
+        </p>
+        <div class="bars" id="bars"></div>
+        <div class="times">
+          <span>12:00</span><span>13:00</span><span>14:00</span><span>15:00</span><span>16:00</span
+          ><span>17:00</span><span>18:05</span>
+        </div>
+        <div class="row inspection">
+          <strong id="moment"></strong>
+          <p id="frame"></p>
+          <input aria-label="Снимок" id="scrub" type="range" min="0" max="73" value="50" />
+        </div>
+        <div class="grid" id="grid"></div>
+        <div class="legend">
+          <span class="key" style="--c: var(--teal)">Верный показ</span
+          ><span class="key" style="--c: var(--red)">Ложный показ</span
+          ><span class="key" style="--c: #ffcf74">Пропущено</span
+          ><span class="key" style="--c: #d6e0e5">Занято, скрыто</span>
+        </div>
+        <p class="small" id="spot"></p>
+      </section>
+      <section class="story">
+        <div class="row">
+          <h2>Что видит камера в 16:10</h2>
+          <small>Фиксированный пример · MobileNetV3 · порог 0,998</small>
+        </div>
+        <p>
+          По разметке все четыре места заняты. Под каждым снимком указана оценка модели для класса
+          «свободно». На трёх фрагментах машина почти не видна из-за листвы.
+        </p>
+        <div class="gallery">__GALLERY__</div>
+        <p>
+          При пороге 0,998 модель на признаках MobileNetV3 за весь тест 41 раз предложила занятое
+          место. В 32 случаях это были места № 40, 18 или 41. Стоит проверить на снимках за другие
+          дни, поможет ли статус «нет обзора» и сколько свободных мест из-за него исчезнет из
+          подсказок.
+        </p>
+        <p class="small">Кадры CNRPark, камера B. Выбраны после анализа ошибок для диагностики.</p>
+      </section>
+      <section class="notes">
+        <div>
+          <h2>Как выбрали порог</h2>
+          <p>
+            Обе модели обучены на снимках камеры A. Для каждой на утренних кадрах B с 08:05 до 10:55
+            выбрали порог, при котором нашлось больше всего свободных мест. Условия отбора — минимум
+            50 показов и точность от 98%. Следующий час пропустили. В отчёте показан тест с 12:00 до
+            18:05.
+          </p>
+        </div>
+        <div>
+          <h2>Что можно заключить</h2>
+          <p>
+            Днём обе модели с утренними настройками не дотянули до 98%. Один показ — одно место на
+            одном снимке. Если модель ошиблась на том же месте через пять минут, это ещё один ложный
+            показ. Сколько водителей поехало бы туда, по снимкам узнать нельзя.
+          </p>
+        </div>
+      </section>
+      <footer>
+        <span
+          >Исследование на открытых данных ·
+          <a href="https://github.com/fabiocarrara/deep-parking">CNRPark, Amato et al.</a> ·
+          <a href="https://opendatacommons.org/licenses/odbl/1-0/">ODbL 1.0</a></span
+        ><a id="download" href="#" download="parking-test.csv">Скачать данные теста ↓</a>
+      </footer>
+    </main>
+    <script>
+      const data = __RESULTS__;
+      const el = (id) => document.getElementById(id);
+      const show = (id, value) => (el(id).textContent = value);
+      const time = (hhmm) => hhmm.slice(0, 2) + ":" + hhmm.slice(2);
+      const decimal = (n, digits) => n.toFixed(digits).replace(".", ",");
+      const percent = (part, total) => (total ? decimal((100 * part) / total, 1) + "%" : "—");
+
+      const model = el("model");
+      const slider = el("threshold");
+      const scrub = el("scrub");
+      const morning = () => Math.round(1000 * data.thresholds[model.value]);
+      let frames = [];
+
+      function inspect(index) {
+        scrub.value = index;
+        const frame = frames[index];
+        show("moment", time(frame.hhmm));
+        show(
+          "frame",
+          `Свободно ${frame.free} из ${frame.slots.length} · Показано ${frame.correct + frame.errors} · Ошибок ${frame.errors}`,
+        );
+        [...el("bars").children].forEach((bar, i) => bar.setAttribute("aria-pressed", i === index));
+
+        el("grid").replaceChildren();
+        show("spot", "Выберите номер места, чтобы сверить оценку модели с разметкой.");
+        for (const { id, free, shown, score } of frame.slots) {
+          const button = document.createElement("button");
+          const status = shown ? (free ? "good" : "bad") : free ? "miss" : "busy";
+          button.className = "slot " + status;
+          button.textContent = id;
+          const label = `Место ${id} · ${free ? "свободно" : "занято"} · оценка ${decimal(score, 5)} · ${shown ? "показано" : "скрыто"}`;
+          button.title = label;
+          button.setAttribute("aria-label", label);
+          button.onclick = button.onfocus = button.onmouseenter = () => show("spot", label);
+          el("grid").append(button);
+        }
+      }
+
+      function summarize(rows, threshold, modelName) {
+        const byTime = new Map();
+        const byStall = new Map();
+        let correct = 0,
+          errors = 0,
+          available = 0;
+
+        for (const [hhmm, id, free, mobilenet, texture] of rows) {
+          const score = modelName === "mobilenet" ? mobilenet : texture;
+          const shown = score >= threshold;
+          if (!byTime.has(hhmm))
+            byTime.set(hhmm, { hhmm, free: 0, correct: 0, errors: 0, slots: [] });
+          const frame = byTime.get(hhmm);
+          frame.slots.push({ id, free, shown, score });
+          frame.free += free;
+          available += free;
+          if (shown && free) {
+            frame.correct++;
+            correct++;
+          } else if (shown) {
+            frame.errors++;
+            errors++;
+            byStall.set(id, (byStall.get(id) ?? 0) + 1);
+          }
+        }
+        return { frames: [...byTime.values()], correct, errors, available, byStall };
+      }
+
+      function errorSummary({ correct, errors, byStall }) {
+        if (!correct && !errors)
+          return "При таком пороге приложение ничего не покажет. Точность посчитать нельзя.";
+        if (!errors)
+          return "Все показанные места свободны. Проверьте, сколько мест осталось скрыто.";
+        const top = [...byStall].sort(([a, x], [b, y]) => y - x || a - b).slice(0, 3);
+        const numbers = top.map(([id]) => id).join(", ");
+        const count = top.reduce((sum, [, n]) => sum + n, 0);
+        return `Чаще всего модель ошибалась на местах № ${numbers}. На них пришлось ${count} из ${errors} ложных показов.`;
+      }
+
+      function drawTimeline() {
+        const peak = Math.max(...frames.map((f) => f.errors + f.correct));
+        show("peak", `Максимум за кадр — ${peak}.`);
+        el("bars").replaceChildren();
+        frames.forEach((frame, index) => {
+          const bar = document.createElement("button");
+          bar.className = "bar";
+          bar.title = `${time(frame.hhmm)} · верных ${frame.correct} · ложных ${frame.errors}`;
+          bar.setAttribute("aria-label", bar.title);
+          bar.onclick = () => inspect(index);
+          for (const [count, status] of [
+            [frame.errors, "bad"],
+            [frame.correct, "good"],
+          ]) {
+            const segment = document.createElement("span");
+            segment.className = status;
+            segment.style.height = (100 * count) / Math.max(1, peak) + "%";
+            bar.append(segment);
+          }
+          el("bars").append(bar);
+        });
+      }
+
+      function render() {
+        const threshold = Number(slider.value) / 1000;
+        const summary = summarize(data.rows, threshold, model.value);
+        const { correct, errors, available } = summary;
+        frames = summary.frames;
+        show("value", decimal(threshold, 3));
+        el("standard").classList.toggle("active", threshold === 0.5);
+        el("calibrated").classList.toggle("active", Number(slider.value) === morning());
+        show("precision", percent(correct, correct + errors));
+        show("recall", percent(correct, available));
+        show("fp", errors);
+        show("missed", available - correct);
+        show("pdetail", `${correct} верных из ${correct + errors}`);
+        show("rdetail", `${correct} из ${available} свободных`);
+        show("fdetail", `на ${frames.filter((f) => f.errors).length} из ${frames.length} снимков`);
+        show("explain", errorSummary(summary));
+        drawTimeline();
+        inspect(Number(scrub.value));
+      }
+
+      function useMorning() {
+        slider.value = morning();
+        render();
+      }
+      el("standard").onclick = () => {
+        slider.value = 500;
+        render();
+      };
+      el("calibrated").onclick = model.onchange = useMorning;
+      slider.oninput = render;
+      scrub.oninput = () => inspect(Number(scrub.value));
+      const csv = [
+        "hhmm,slot,free,mobilenet,texture",
+        ...data.rows.map((row) => row.join(",")),
+      ].join("\n");
+      el("download").href = URL.createObjectURL(new Blob([csv], { type: "text/csv" }));
+      useMorning();
+    </script>
+  </body>
+</html>
